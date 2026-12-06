@@ -211,6 +211,7 @@ button{ font-family:inherit; cursor:pointer; }
 #route-bar .rb-text{ min-width:0; }
 #route-bar #route-title{ font-size:.8rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:260px; }
 #route-bar #route-sub{ font-size:.68rem; color:var(--text-muted); margin-top:.1rem; white-space:nowrap; }
+#route-bar #route-note{ display:none; font-size:.6rem; color:#b26a00; margin-top:.1rem; white-space:nowrap; }
 #route-bar .rb-modes{ display:flex; gap:.25rem; flex-shrink:0; }
 #route-bar .rb-mode{ border:1px solid var(--border); background:#fff; color:var(--text-main); border-radius:999px; padding:.3rem .55rem; font-size:.68rem; font-weight:700; cursor:pointer; white-space:nowrap; }
 #route-bar .rb-mode.active{ background:var(--accent); color:#fff; border-color:var(--accent); }
@@ -318,7 +319,7 @@ button{ font-family:inherit; cursor:pointer; }
   <div id="map-col">
     <div id="map"></div>
     <div id="route-bar">
-      <div class="rb-text"><div id="route-title"></div><div id="route-sub"></div></div>
+      <div class="rb-text"><div id="route-title"></div><div id="route-sub"></div><div id="route-note"></div></div>
       <div class="rb-modes">
         <button type="button" class="rb-mode active" data-mode="walking" onclick="routeSetMode('walking')">徒歩</button>
         <button type="button" class="rb-mode" data-mode="driving" onclick="routeSetMode('driving')">🚗 車</button>
@@ -598,7 +599,16 @@ async function showRoute(spotId, mode){
   t.textContent=spot.title;
   sub.textContent='現在地を取得中…';
   const gm=document.getElementById('route-gmaps');
-  if(gm) gm.href='https://www.google.com/maps/dir/?api=1&destination='+spot.lat+','+spot.lng+'&travelmode='+routeMode;
+  const note=document.getElementById('route-note');
+  if(gm){
+    gm.href='https://www.google.com/maps/dir/?api=1&destination='+spot.lat+','+spot.lng+'&travelmode='+routeMode;
+    if(routeMode==='driving'){ gm.textContent='🚗 Googleマップで'; gm.style.fontWeight='800'; gm.style.color='#1a73e8'; }
+    else { gm.textContent='Google'; gm.style.fontWeight=''; gm.style.color=''; }
+  }
+  if(note){
+    if(routeMode==='driving'){ note.textContent='※一方通行など規制は未反映の場合あり'; note.style.display='block'; }
+    else { note.style.display='none'; }
+  }
   Array.prototype.forEach.call(document.querySelectorAll('#route-bar .rb-mode'), function(b){ b.classList.toggle('active', b.dataset.mode===routeMode); });
   let from=null, fromLabel='現在地';
   try{
