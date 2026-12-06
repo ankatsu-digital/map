@@ -206,6 +206,16 @@ button{ font-family:inherit; cursor:pointer; }
 .detail-fav-btn:hover{ border-color:var(--accent); color:var(--accent); }
 .detail-fav-btn.faved{ background:var(--accent-pale); border-color:var(--accent); color:var(--accent); }
 .detail-cta-row{ display:flex; gap:.45rem; margin-top:.8rem; flex-wrap:wrap; }
+#route-bar{ position:absolute; top:12px; left:50%; transform:translateX(-50%); display:none; align-items:center; gap:.7rem; background:#fff; border:1px solid var(--border); border-radius:16px; box-shadow:0 8px 24px rgba(0,0,0,.18); padding:.55rem .75rem; z-index:800; max-width:calc(100% - 24px); }
+#route-bar.show{ display:flex; }
+#route-bar .rb-text{ min-width:0; }
+#route-bar #route-title{ font-size:.8rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:260px; }
+#route-bar #route-sub{ font-size:.68rem; color:var(--text-muted); margin-top:.1rem; white-space:nowrap; }
+#route-bar .rb-modes{ display:flex; gap:.25rem; flex-shrink:0; }
+#route-bar .rb-mode{ border:1px solid var(--border); background:#fff; color:var(--text-main); border-radius:999px; padding:.3rem .55rem; font-size:.68rem; font-weight:700; cursor:pointer; white-space:nowrap; }
+#route-bar .rb-mode.active{ background:var(--accent); color:#fff; border-color:var(--accent); }
+#route-bar #route-close{ border:none; background:none; font-size:.9rem; color:var(--text-muted); cursor:pointer; padding:.1rem .2rem; }
+@media (max-width:900px){ #route-bar{ top:8px; padding:.5rem .6rem; gap:.5rem; } #route-bar #route-title{ max-width:150px; } }
 .map-credit{ font-size:.6rem; color:var(--text-muted); line-height:1.5; margin:.55rem 0 0; }
 .detail-credit{ font-size:.6rem; color:var(--text-muted); margin:.7rem 0 0; line-height:1.4; }
 .map-credit a, .detail-credit a{ text-decoration:underline; }
@@ -307,6 +317,14 @@ button{ font-family:inherit; cursor:pointer; }
   <!-- 中央：地図 -->
   <div id="map-col">
     <div id="map"></div>
+    <div id="route-bar">
+      <div class="rb-text"><div id="route-title"></div><div id="route-sub"></div></div>
+      <div class="rb-modes">
+        <button type="button" class="rb-mode active" data-mode="walking" onclick="routeSetMode('walking')">徒歩</button>
+        <button type="button" class="rb-mode" data-mode="driving" onclick="routeSetMode('driving')">🚗 車</button>
+      </div>
+      <button type="button" id="route-close" onclick="routeClear()" title="ルートを消す">✕</button>
+    </div>
     <div id="map-controls">
       <div id="layer-switch">
         <div id="layer-panel">
@@ -543,6 +561,58 @@ function createSpotIcon(type){
   return L.divIcon({ className:'custom-spot-marker', html:`<div class="marker-pin pin-${type}"><span class="marker-icon">${c.emoji}</span></div>`, iconSize:[30,30], iconAnchor:[15,28], popupAnchor:[0,-26] });
 }
 
+/* ===== 道案内（OSRM） ===== */
+const ROUTE_SRC = {
+  walking:'https://routing.openstreetmap.de/routed-foot/route/v1/foot',
+  driving:'https://routing.openstreetmap.de/routed-car/route/v1/driving'
+};
+let routeGroup = null, routeSpotId = null, routeMode = 'walking';
+function routeClear(){
+  if(routeGroup){ map.removeLayer(routeGroup); routeGroup=null; }
+  const b=document.getElementById('route-bar'); if(b) b.classList.remove('show');
+  routeSpotId=null;
+}
+function routeSetMode(m){ if(routeSpotId) showRoute(routeSpotId, m); else routeMode=m; }
+function posGet(){
+  return new Promise(function(res,rej){
+    if(!navigator.geolocation) return rej(new Error('no-geo'));
+    navigator.geolocation.getCurrentPosition(function(p){ res({lat:p.coords.latitude,lng:p.coords.longitude}); }, rej, {enableHighAccuracy:true, timeout:8000, maximumAge:60000});
+  });
+}
+function fmtDist(m){ return m>=1000 ? (m/1000).toFixed(1)+'km' : Math.round(m)+'m'; }
+function fmtDur(sec){ const m=Math.round(sec/60); return m<60 ? m+'分' : Math.floor(m/60)+'時間'+(m%60?(m%60)+'分':''); }
+async function showRoute(spotId, mode){
+  if(mode) routeMode=mode;
+  const spot=(spots||[]).find(function(s){return s.id===spotId;});
+  if(!spot){ console.warn('spot not found', spotId); return; }
+  routeSpotId=spotId;
+  const bar=document.getElementById('route-bar');
+  const t=document.getElementById('route-title');
+  const sub=document.getElementById('route-sub');
+  if(!bar||!t||!sub) return;
+  bar.classList.add('show');
+  t.textContent=spot.title;
+  sub.textContent='現在地を取得中…';
+  Array.prototype.forEach.call(document.querySelectorAll('#route-bar .rb-mode'), function(b){ b.classList.toggle('active', b.dataset.mode===routeMode); });
+  let from=null, fromLabel='現在地';
+  try{ from=await posGet(); }
+  catch(e){ const c=map.getCenter(); from={lat:c.lat,lng:c.lng}; fromLabel='地図の中心'; }
+  sub.textContent=fromLabel+'から検索中…';
+  try{
+    const url=ROUTE_SRC[routeMode]+'/'+from.lng+','+from.lat+';'+spot.lng+','+spot.lat+'?overview=full&geometries=geojson';
+    const res=await fetch(url);
+    const j=await res.json();
+    if(j.code!=='Ok' || !j.routes || !j.routes.length){ sub.textContent='ルートが見つかりませんでした'; return; }
+    const rt=j.routes[0];
+    const line=L.geoJSON(rt.geometry,{style:{color:'#1a73e8',weight:5,opacity:.85,lineJoin:'round'}});
+    const start=L.circleMarker([from.lat,from.lng],{radius:7,color:'#fff',weight:3,fillColor:'#2e7d32',fillOpacity:1});
+    if(routeGroup) map.removeLayer(routeGroup);
+    routeGroup=L.layerGroup([line,start]).addTo(map);
+    sub.textContent=fromLabel+'から '+fmtDist(rt.distance)+'・'+(routeMode==='walking'?'徒歩':'車')+fmtDur(rt.duration);
+    map.fitBounds(line.getBounds().pad(0.18));
+  }catch(e){ sub.textContent='ルートの取得に失敗しました'; }
+}
+
 function buildPopupHTML(spot){
   const c = catOf(spot.type);
   const d = distanceLabel(spot);
@@ -553,7 +623,7 @@ function buildPopupHTML(spot){
       <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px">🚶 ${d.fromCenter?'中心部から':'現在地から'} 約${d.walkMin}分（${d.label}）</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button type="button" onclick="showSpotDetail('${spot.id}')" style="background:${c.color};color:#fff;border:none;padding:7px 13px;border-radius:20px;font-size:11.5px;font-weight:700;cursor:pointer">くわしく見る ▶</button>
-      <a href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=walking" target="_blank" rel="noopener" style="background:#fff;color:${c.color};border:1px solid ${c.color};padding:6px 12px;border-radius:20px;font-size:11.5px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center">🧭 道案内</a>
+      <button type="button" onclick="showRoute('${spot.id}','walking')" style="background:#fff;color:${c.color};border:1px solid ${c.color};padding:6px 12px;border-radius:20px;font-size:11.5px;font-weight:700;cursor:pointer">🧭 道案内</button>
       </div>
     </div>
   `;
@@ -701,8 +771,8 @@ function showSpotDetail(id){
   document.getElementById('detail-meta').innerHTML = metaHtml;
 
   let ctaHtml = '';
-  ctaHtml += `<a class="detail-cta" style="background:#1a73e8" href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=walking" target="_blank" rel="noopener">🧭 道案内</a>`;
-  ctaHtml += `<a class="detail-cta" style="background:#2d6a4f" href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=driving" target="_blank" rel="noopener">🚗 車で行く</a>`;
+  ctaHtml += `<button type="button" class="detail-cta" style="background:#1a73e8;border:none" onclick="showRoute('${spot.id}','walking')">🧭 道案内（徒歩）</button>`;
+  ctaHtml += `<button type="button" class="detail-cta" style="background:#2d6a4f;border:none" onclick="showRoute('${spot.id}','driving')">🚗 車で行く</button>`;
   if(spot.linkUrl && spot.linkUrl !== '#') ctaHtml += `<a class="detail-cta" href="${spot.linkUrl}" target="_blank" rel="noopener">🌐 公式サイト</a>`;
   if(spot.relatedArticleId) ctaHtml += `<a class="detail-cta" style="background:var(--text-main)" href="${articleUrl(spot.relatedArticleId)}" target="_blank" rel="noopener">📰 記事を読む</a>`;
   document.getElementById('detail-cta-row').innerHTML = ctaHtml;
