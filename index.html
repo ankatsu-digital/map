@@ -206,6 +206,9 @@ button{ font-family:inherit; cursor:pointer; }
 .detail-fav-btn:hover{ border-color:var(--accent); color:var(--accent); }
 .detail-fav-btn.faved{ background:var(--accent-pale); border-color:var(--accent); color:var(--accent); }
 .detail-cta-row{ display:flex; gap:.45rem; margin-top:.8rem; flex-wrap:wrap; }
+.map-credit{ font-size:.6rem; color:var(--text-muted); line-height:1.5; margin:.55rem 0 0; }
+.detail-credit{ font-size:.6rem; color:var(--text-muted); margin:.7rem 0 0; line-height:1.4; }
+.map-credit a, .detail-credit a{ text-decoration:underline; }
 .detail-cta{ flex:1; text-align:center; background:var(--accent); color:#fff !important; padding:.55rem .7rem; border-radius:20px; font-size:.76rem; font-weight:700; transition:background var(--tr); }
 .detail-cta:hover{ background:var(--accent-light); }
 .detail-related{ margin-top:1rem; padding-top:.9rem; border-top:1px solid var(--border); }
@@ -298,6 +301,7 @@ button{ font-family:inherit; cursor:pointer; }
       <label class="zone-check-row"><input type="checkbox" id="zone-1000"> 半径1km</label>
       <div class="zone-help">中心市街地からの目安の徒歩圏です</div>
     </div>
+    <p class="map-credit">スポット情報・写真の一部：<a href="https://sumoto.656.jp/map" target="_blank" rel="noopener">洲本市観光アプリ「スモツー」</a>（出典：洲本市）</p>
   </aside>
 
   <!-- 中央：地図 -->
@@ -337,6 +341,7 @@ button{ font-family:inherit; cursor:pointer; }
         <p class="detail-desc" id="detail-desc"></p>
         <div id="detail-meta"></div>
         <div class="detail-cta-row" id="detail-cta-row"></div>
+        <p class="detail-credit" id="detail-credit" style="display:none">写真・情報：<a href="https://sumoto.656.jp/map" target="_blank" rel="noopener">洲本市観光アプリ「スモツー」</a>（出典：洲本市）</p>
         <button class="detail-fav-btn" id="detail-fav-btn">☆ お気に入りに追加</button>
         <div class="detail-related" id="detail-related-section" style="display:none">
           <div class="detail-related-title" id="detail-related-title">📰 この場所のイベント・記事</div>
@@ -419,6 +424,7 @@ const ZONE_1KM_M = 1000;
    ④ 地図の初期化
    ========================================================================= */
 const map = L.map('map', { zoomControl:false, attributionControl:true, minZoom:14 }).setView([WALKING_ZONE.lat, WALKING_ZONE.lng], 16);
+map.attributionControl.addAttribution('スポット情報・写真：<a href="https://sumoto.656.jp/map" target="_blank" rel="noopener">洲本市観光アプリ「スモツー」</a>');
 const AWAJI_BOUNDS = L.latLngBounds([34.10,134.62],[34.70,135.05]);
 map.setMaxBounds(AWAJI_BOUNDS);
 
@@ -695,6 +701,7 @@ function showSpotDetail(id){
   if(spot.linkUrl && spot.linkUrl !== '#') ctaHtml += `<a class="detail-cta" href="${spot.linkUrl}" target="_blank" rel="noopener">🌐 公式サイト</a>`;
   if(spot.relatedArticleId) ctaHtml += `<a class="detail-cta" style="background:var(--text-main)" href="${articleUrl(spot.relatedArticleId)}" target="_blank" rel="noopener">📰 記事を読む</a>`;
   document.getElementById('detail-cta-row').innerHTML = ctaHtml;
+  const creditEl = document.getElementById('detail-credit'); if(creditEl){ creditEl.style.display = spot.image ? 'block' : 'none'; }
 
   const favBtn = document.getElementById('detail-fav-btn');
   const isFaved = favorites.includes(spot.id);
