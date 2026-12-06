@@ -209,7 +209,7 @@ button{ font-family:inherit; cursor:pointer; }
 .map-credit{ font-size:.6rem; color:var(--text-muted); line-height:1.5; margin:.55rem 0 0; }
 .detail-credit{ font-size:.6rem; color:var(--text-muted); margin:.7rem 0 0; line-height:1.4; }
 .map-credit a, .detail-credit a{ text-decoration:underline; }
-.detail-cta{ flex:1; text-align:center; background:var(--accent); color:#fff !important; padding:.55rem .7rem; border-radius:20px; font-size:.76rem; font-weight:700; transition:background var(--tr); }
+.detail-cta{ flex:0 1 auto; white-space:nowrap; text-align:center; background:var(--accent); color:#fff !important; padding:.55rem .7rem; border-radius:20px; font-size:.76rem; font-weight:700; transition:background var(--tr); }
 .detail-cta:hover{ background:var(--accent-light); }
 .detail-related{ margin-top:1rem; padding-top:.9rem; border-top:1px solid var(--border); }
 .detail-related-title{ font-size:.7rem; font-weight:700; color:var(--text-light); margin-bottom:.55rem; }
@@ -701,7 +701,7 @@ function showSpotDetail(id){
   document.getElementById('detail-meta').innerHTML = metaHtml;
 
   let ctaHtml = '';
-  ctaHtml += `<a class="detail-cta" style="background:#1a73e8" href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=walking" target="_blank" rel="noopener">🧭 道案内（徒歩）</a>`;
+  ctaHtml += `<a class="detail-cta" style="background:#1a73e8" href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=walking" target="_blank" rel="noopener">🧭 道案内</a>`;
   ctaHtml += `<a class="detail-cta" style="background:#2d6a4f" href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=driving" target="_blank" rel="noopener">🚗 車で行く</a>`;
   if(spot.linkUrl && spot.linkUrl !== '#') ctaHtml += `<a class="detail-cta" href="${spot.linkUrl}" target="_blank" rel="noopener">🌐 公式サイト</a>`;
   if(spot.relatedArticleId) ctaHtml += `<a class="detail-cta" style="background:var(--text-main)" href="${articleUrl(spot.relatedArticleId)}" target="_blank" rel="noopener">📰 記事を読む</a>`;
