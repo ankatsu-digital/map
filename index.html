@@ -609,7 +609,10 @@ async function showRoute(spotId, mode){
     if(routeGroup) map.removeLayer(routeGroup);
     routeGroup=L.layerGroup([line,start]).addTo(map);
     sub.textContent=fromLabel+'から '+fmtDist(rt.distance)+'・'+(routeMode==='walking'?'徒歩':'車')+fmtDur(rt.duration);
-    map.fitBounds(line.getBounds().pad(0.18));
+    try{
+      const b=line.getBounds().pad(0.18);
+      map.fitBounds(b, {maxZoom:18});
+    }catch(err){ console.warn('fitBounds failed', err); }
   }catch(e){ sub.textContent='ルートの取得に失敗しました'; }
 }
 
