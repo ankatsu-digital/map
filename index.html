@@ -551,7 +551,10 @@ function buildPopupHTML(spot){
       <span style="display:inline-block;font-size:9.5px;font-weight:700;color:#fff;background:${c.color};padding:2px 9px;border-radius:20px;margin-bottom:6px">${c.emoji} ${c.label}</span>
       <p style="font-size:13.5px;font-weight:700;margin:2px 0 4px">${spot.title}</p>
       <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px">🚶 ${d.fromCenter?'中心部から':'現在地から'} 約${d.walkMin}分（${d.label}）</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button type="button" onclick="showSpotDetail('${spot.id}')" style="background:${c.color};color:#fff;border:none;padding:7px 13px;border-radius:20px;font-size:11.5px;font-weight:700;cursor:pointer">くわしく見る ▶</button>
+      <a href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=walking" target="_blank" rel="noopener" style="background:#fff;color:${c.color};border:1px solid ${c.color};padding:6px 12px;border-radius:20px;font-size:11.5px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center">🧭 道案内</a>
+      </div>
     </div>
   `;
 }
@@ -698,6 +701,8 @@ function showSpotDetail(id){
   document.getElementById('detail-meta').innerHTML = metaHtml;
 
   let ctaHtml = '';
+  ctaHtml += `<a class="detail-cta" style="background:#1a73e8" href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=walking" target="_blank" rel="noopener">🧭 道案内（徒歩）</a>`;
+  ctaHtml += `<a class="detail-cta" style="background:#2d6a4f" href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=driving" target="_blank" rel="noopener">🚗 車で行く</a>`;
   if(spot.linkUrl && spot.linkUrl !== '#') ctaHtml += `<a class="detail-cta" href="${spot.linkUrl}" target="_blank" rel="noopener">🌐 公式サイト</a>`;
   if(spot.relatedArticleId) ctaHtml += `<a class="detail-cta" style="background:var(--text-main)" href="${articleUrl(spot.relatedArticleId)}" target="_blank" rel="noopener">📰 記事を読む</a>`;
   document.getElementById('detail-cta-row').innerHTML = ctaHtml;
