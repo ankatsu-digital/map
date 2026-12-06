@@ -595,8 +595,11 @@ async function showRoute(spotId, mode){
   sub.textContent='現在地を取得中…';
   Array.prototype.forEach.call(document.querySelectorAll('#route-bar .rb-mode'), function(b){ b.classList.toggle('active', b.dataset.mode===routeMode); });
   let from=null, fromLabel='現在地';
-  try{ from=await posGet(); }
-  catch(e){ const c=map.getCenter(); from={lat:c.lat,lng:c.lng}; fromLabel='地図の中心'; }
+  try{
+    from=await Promise.race([posGet(), new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('geo-timeout')); }, 6000); })]);
+  }catch(e){
+    const c=map.getCenter(); from={lat:c.lat,lng:c.lng}; fromLabel='地図の中心';
+  }
   sub.textContent=fromLabel+'から検索中…';
   try{
     const url=ROUTE_SRC[routeMode]+'/'+from.lng+','+from.lat+';'+spot.lng+','+spot.lat+'?overview=full&geometries=geojson';
