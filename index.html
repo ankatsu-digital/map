@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>アンカツMAP｜洲本城下町 徒歩500mの暮らし地図</title>
+<title>アンカツ＋マップ｜洲本城下町 徒歩500mの暮らし地図</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2d6a4f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="アンカツMAP">
+<meta name="apple-mobile-web-app-title" content="アンカツ＋マップ">
 <meta name="mobile-web-app-capable" content="yes">
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -265,6 +265,67 @@ button{ font-family:inherit; cursor:pointer; }
   #detail-panel.open{ transform:translateY(0); }
   #detail-close{ display:flex; position:sticky; top:8px; left:calc(100% - 44px); width:32px; height:32px; border-radius:50%; background:rgba(0,0,0,0.5); color:#fff; align-items:center; justify-content:center; border:none; font-size:16px; z-index:2; }
 }
+
+/* =========================================================================
+   スマホ専用レイアウト（≤768px）
+   ・ヘッダー2段（ロゴ＋検索／カテゴリのチップ）
+   ・地図は残り全面、詳細はボトムシート
+   ========================================================================= */
+#m-chips{ display:none; }
+#m-zone{ display:none; }
+#detail-grab{ display:none; }
+
+@media (max-width: 768px){
+  html, body{ height:100%; overflow:hidden; overscroll-behavior:none; }
+  #page{ height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+
+  /* --- ヘッダー --- */
+  #map-header{ height:auto; flex-wrap:wrap; padding:.5rem .7rem .1rem; gap:.45rem; align-items:center; }
+  #map-header .brand{ gap:7px; }
+  #map-header .brand-icon{ width:30px; height:30px; font-size:14px; }
+  #map-header .brand-title{ font-size:.95rem; }
+  #map-header .brand-sub{ display:none; }
+  #login-btn{ margin-left:auto; padding:.35rem .8rem; font-size:.72rem; }
+  #header-search{ order:3; flex:1 1 100%; width:100%; padding:.45rem .45rem .45rem .95rem; border-radius:12px; }
+  #header-search input{ font-size:.85rem; }
+  #header-search button{ width:28px; height:28px; }
+  #map-nav{ display:none; }
+  #map-sidebar-left{ display:none; }
+
+  /* --- カテゴリチップ --- */
+  #m-chips{ order:4; flex:1 1 100%; display:flex; gap:.4rem; overflow-x:auto; overflow-y:hidden; padding:.1rem 0 .55rem; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  #m-chips::-webkit-scrollbar{ display:none; }
+  #m-chips .m-chip{ flex:0 0 auto; display:inline-flex; align-items:center; gap:.3rem; padding:.4rem .75rem; margin:0; border-radius:999px; background:var(--bg-sub); border:1px solid var(--border); font-size:.78rem; font-weight:700; color:var(--text-muted); white-space:nowrap; }
+  #m-chips .m-chip .m-ico{ font-size:.9rem; }
+  #m-chips .m-chip .cat-cnt{ font-size:.66rem; font-weight:700; color:var(--text-light); background:#fff; padding:0 5px; border-radius:8px; }
+  #m-chips .m-chip.active{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  #m-chips .m-chip.active .cat-cnt{ background:rgba(255,255,255,.25); color:#fff; }
+
+  /* --- 地図は残り全面 --- */
+  #map-layout{ flex:1 1 auto; min-height:0; display:block; padding:0; margin:0; max-width:none; }
+  #map-col{ height:100%; min-height:0; border:none; border-radius:0; box-shadow:none; }
+
+  /* --- 地図内の操作 --- */
+  #m-zone{ display:flex; gap:.4rem; position:absolute; top:10px; left:10px; z-index:650; }
+  .mz{ padding:.42rem .72rem; border-radius:999px; border:1px solid var(--border); background:rgba(255,255,255,.95); font-size:.72rem; font-weight:700; color:var(--text-muted); box-shadow:0 2px 8px rgba(0,0,0,.12); }
+  .mz.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  #map-controls{ right:10px; bottom:calc(58px + env(safe-area-inset-bottom)); }
+  .map-ctrl-btn, .map-ctrl-single{ width:42px; height:42px; font-size:17px; }
+
+  /* --- 詳細はボトムシート --- */
+  #detail-panel{ max-height:76dvh; border:1px solid var(--border); padding-bottom:calc(.8rem + env(safe-area-inset-bottom)); }
+  #detail-grab{ display:block; width:42px; height:4px; border-radius:2px; background:var(--border); margin:.55rem auto .1rem; }
+  .detail-photo, .detail-photo-ph{ height:170px; }
+  #detail-close{ top:10px; }
+
+  /* --- ルートバーはシートの上に --- */
+  #route-bar{ top:auto; bottom:calc(74px + env(safe-area-inset-bottom)); left:8px; right:8px; transform:none; max-width:none; flex-wrap:wrap; row-gap:.35rem; }
+  #route-bar #route-title{ max-width:56vw; }
+  #route-bar #route-sub{ white-space:normal; }
+
+  .leaflet-popup-content{ width:205px !important; }
+  #toast{ bottom:calc(84px + env(safe-area-inset-bottom)); }
+}
 </style>
 </head>
 <body>
@@ -279,7 +340,7 @@ button{ font-family:inherit; cursor:pointer; }
   <div class="brand" id="brand-link">
     <div class="brand-icon">🗺️</div>
     <div class="brand-text">
-      <span class="brand-title">アンカツMAP</span>
+      <span class="brand-title">アンカツ＋マップ</span>
       <span class="brand-sub">洲本の「ちょうどいい距離」を、地図で見つけよう。</span>
     </div>
   </div>
@@ -297,6 +358,17 @@ button{ font-family:inherit; cursor:pointer; }
     <div id="search-suggest"></div>
   </div>
   <button id="login-btn" title="準備中です">ログイン</button>
+
+  <!-- スマホ用：カテゴリチップ（ヘッダー2段目） -->
+  <div id="m-chips">
+    <div class="m-chip cat-row active" data-cat="all"><span class="m-ico">🗂️</span>すべて<span class="cat-cnt">0</span></div>
+    <div class="m-chip cat-row" data-cat="event"><span class="m-ico">🎉</span>イベント<span class="cat-cnt">0</span></div>
+    <div class="m-chip cat-row" data-cat="akiya"><span class="m-ico">🏠</span>空き家<span class="cat-cnt">0</span></div>
+    <div class="m-chip cat-row" data-cat="food"><span class="m-ico">🍴</span>グルメ<span class="cat-cnt">0</span></div>
+    <div class="m-chip cat-row" data-cat="shopping"><span class="m-ico">🛒</span>買い物<span class="cat-cnt">0</span></div>
+    <div class="m-chip cat-row" data-cat="facility"><span class="m-ico">🏛️</span>施設<span class="cat-cnt">0</span></div>
+    <div class="m-chip cat-row" data-cat="sightseeing"><span class="m-ico">⛩️</span>観光<span class="cat-cnt">0</span></div>
+  </div>
 </header>
 
 <div id="map-layout">
@@ -335,6 +407,10 @@ button{ font-family:inherit; cursor:pointer; }
       <a id="route-gmaps" href="#" target="_blank" rel="noopener" title="Googleマップで開く" style="font-size:.66rem;color:var(--text-muted);text-decoration:underline;white-space:nowrap">Google</a>
       <button type="button" id="route-close" onclick="routeClear()" title="ルートを消す">✕</button>
     </div>
+    <div id="m-zone">
+      <button type="button" class="mz on" data-for="zone-500">徒歩500m</button>
+      <button type="button" class="mz" data-for="zone-1000">1km</button>
+    </div>
     <div id="map-controls">
       <div id="layer-switch">
         <div id="layer-panel">
@@ -353,6 +429,7 @@ button{ font-family:inherit; cursor:pointer; }
 
   <!-- 右：詳細パネル -->
   <aside id="detail-panel">
+    <div id="detail-grab"></div>
     <button id="detail-close">✕</button>
     <div id="detail-empty">
       <div class="icon">📍</div>
@@ -510,6 +587,18 @@ document.getElementById('zone-500').addEventListener('change', function(e){
 });
 document.getElementById('zone-1000').addEventListener('change', function(e){
   if(e.target.checked) zoneCircle1000.addTo(map); else map.removeLayer(zoneCircle1000);
+});
+
+/* スマホ用：徒歩圏の切り替えピル（サイドバーのチェックボックスと同じ状態を共有） */
+document.querySelectorAll('#m-zone .mz').forEach(function(btn){
+  var cb = document.getElementById(btn.dataset.for);
+  if(!cb) return;
+  btn.classList.toggle('on', cb.checked);
+  btn.addEventListener('click', function(){
+    cb.checked = !cb.checked;
+    cb.dispatchEvent(new Event('change'));
+    btn.classList.toggle('on', cb.checked);
+  });
 });
 
 /* =========================================================================
@@ -680,11 +769,18 @@ let activeCat = 'all';
 function updateCounts(){
   Object.keys(CATS).forEach(t => { document.getElementById('cnt-'+t).textContent = spots.filter(s=>s.type===t).length; });
   document.getElementById('cnt-all').textContent = spots.length;
+  /* スマホのチップにも同じ件数を出す */
+  document.querySelectorAll('#m-chips .m-chip').forEach(el => {
+    const c = el.querySelector('.cat-cnt'); if(!c) return;
+    c.textContent = (el.dataset.cat==='all') ? spots.length : spots.filter(s=>s.type===el.dataset.cat).length;
+  });
 }
 
 function applyFilter(cat, opts){
   activeCat = cat;
   document.querySelectorAll('.cat-row').forEach(el => el.classList.toggle('active', el.dataset.cat===cat));
+  const chip = document.querySelector('#m-chips .m-chip.active');
+  if(chip && window.innerWidth <= 768){ try{ chip.scrollIntoView({inline:'center', block:'nearest'}); }catch(e){} }
   document.querySelectorAll('.map-nav-link[data-cat]').forEach(el => el.classList.toggle('active', el.dataset.cat===cat));
 
   const shown = [];
