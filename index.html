@@ -442,6 +442,9 @@ const ZONE_1KM_M = 1000;
    ④ 地図の初期化
    ========================================================================= */
 const map = L.map('map', { zoomControl:false, attributionControl:true, minZoom:14 }).setView([WALKING_ZONE.lat, WALKING_ZONE.lng], 16);
+map.createPane('routePane');
+map.getPane('routePane').style.zIndex = 650;
+map.getPane('routePane').style.pointerEvents = 'none';
 map.attributionControl.addAttribution('スポット情報・写真：<a href="https://sumoto.656.jp/map" target="_blank" rel="noopener">洲本市観光アプリ「スモツー」</a>');
 const AWAJI_BOUNDS = L.latLngBounds([34.10,134.62],[34.70,135.05]);
 map.setMaxBounds(AWAJI_BOUNDS);
@@ -607,8 +610,8 @@ async function showRoute(spotId, mode){
     const j=await res.json();
     if(j.code!=='Ok' || !j.routes || !j.routes.length){ sub.textContent='ルートが見つかりませんでした'; return; }
     const rt=j.routes[0];
-    const line=L.geoJSON(rt.geometry,{style:{color:'#1a73e8',weight:5,opacity:.85,lineJoin:'round'}});
-    const start=L.circleMarker([from.lat,from.lng],{radius:7,color:'#fff',weight:3,fillColor:'#2e7d32',fillOpacity:1});
+    const line=L.geoJSON(rt.geometry,{pane:'routePane',style:{color:'#1a73e8',weight:5,opacity:.9,lineJoin:'round'}});
+    const start=L.circleMarker([from.lat,from.lng],{pane:'routePane',radius:7,color:'#fff',weight:3,fillColor:'#2e7d32',fillOpacity:1});
     if(routeGroup) map.removeLayer(routeGroup);
     routeGroup=L.layerGroup([line,start]).addTo(map);
     sub.textContent=fromLabel+'から '+fmtDist(rt.distance)+'・'+(routeMode==='walking'?'徒歩':'車')+fmtDur(rt.duration);
