@@ -323,6 +323,7 @@ button{ font-family:inherit; cursor:pointer; }
         <button type="button" class="rb-mode active" data-mode="walking" onclick="routeSetMode('walking')">徒歩</button>
         <button type="button" class="rb-mode" data-mode="driving" onclick="routeSetMode('driving')">🚗 車</button>
       </div>
+      <a id="route-gmaps" href="#" target="_blank" rel="noopener" title="Googleマップで開く" style="font-size:.66rem;color:var(--text-muted);text-decoration:underline;white-space:nowrap">Google</a>
       <button type="button" id="route-close" onclick="routeClear()" title="ルートを消す">✕</button>
     </div>
     <div id="map-controls">
@@ -596,12 +597,14 @@ async function showRoute(spotId, mode){
   bar.classList.add('show');
   t.textContent=spot.title;
   sub.textContent='現在地を取得中…';
+  const gm=document.getElementById('route-gmaps');
+  if(gm) gm.href='https://www.google.com/maps/dir/?api=1&destination='+spot.lat+','+spot.lng+'&travelmode='+routeMode;
   Array.prototype.forEach.call(document.querySelectorAll('#route-bar .rb-mode'), function(b){ b.classList.toggle('active', b.dataset.mode===routeMode); });
   let from=null, fromLabel='現在地';
   try{
     from=await Promise.race([posGet(), new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('geo-timeout')); }, 6000); })]);
   }catch(e){
-    const c=map.getCenter(); from={lat:c.lat,lng:c.lng}; fromLabel='地図の中心';
+    const c=map.getCenter(); from={lat:c.lat,lng:c.lng}; fromLabel='現在地が取れず地図の中心';
   }
   sub.textContent=fromLabel+'から検索中…';
   try{
