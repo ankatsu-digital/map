@@ -140,6 +140,11 @@ button{ font-family:inherit; cursor:pointer; }
 .zone-check-row{ display:flex; align-items:center; gap:.55rem; padding:.3rem 0; font-size:.8rem; font-weight:600; color:var(--text-main); cursor:pointer; }
 .zone-check-row input{ width:16px; height:16px; accent-color:var(--accent); cursor:pointer; }
 .zone-help{ font-size:.68rem; color:var(--text-light); margin-top:.35rem; line-height:1.5; }
+.zone-sep{ height:1px; background:var(--border); margin:.55rem 0 .45rem; }
+.tokku-tooltip{ background:#fff; border:1px solid #e9821c; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,.14); padding:6px 9px; font-family:var(--sans); }
+.tokku-tooltip .tokku-tip b{ display:block; font-size:12px; font-weight:800; color:#b45309; }
+.tokku-tooltip .tokku-tip span{ display:block; font-size:11px; color:#4b5563; margin-top:1px; }
+.leaflet-tooltip.tokku-tooltip::before{ border-top-color:#e9821c; color:#e9821c; }
 
 /* ---- 地図 ---- */
 #map-col{ flex:1; min-width:0; position:relative; border-radius:var(--radius-lg); overflow:hidden; border:1px solid var(--border); box-shadow:var(--shadow-soft); }
@@ -390,6 +395,8 @@ button{ font-family:inherit; cursor:pointer; }
       <h3>徒歩圏を表示</h3>
       <label class="zone-check-row"><input type="checkbox" id="zone-500" checked> 半径500m</label>
       <label class="zone-check-row"><input type="checkbox" id="zone-1000"> 半径1km</label>
+      <div class="zone-sep"></div>
+      <label class="zone-check-row"><input type="checkbox" id="zone-tokku"> 空き家活用特区</label>
       <div class="zone-help">中心市街地からの目安の徒歩圏です</div>
     </div>
     <p class="map-credit">スポット情報・写真の一部：<a href="https://sumoto.656.jp/map" target="_blank" rel="noopener">洲本市観光アプリ「スモツー」</a>（出典：洲本市）</p>
@@ -410,6 +417,7 @@ button{ font-family:inherit; cursor:pointer; }
     <div id="m-zone">
       <button type="button" class="mz on" data-for="zone-500">徒歩500m</button>
       <button type="button" class="mz" data-for="zone-1000">1km</button>
+      <button type="button" class="mz" data-for="zone-tokku">特区</button>
     </div>
     <div id="map-controls">
       <div id="layer-switch">
@@ -502,6 +510,17 @@ const DEMO_SPOTS = [
     image:'', linkUrl:'#', relatedArticleId:'', openingHours:'9:00-17:00', tags:['庭園','史跡'] }
 ];
 
+/* 空き家バンク（sumoto-castle.github.io/akiyamap 由来。新しい物件はここに足す） */
+const AKIYA_HOUSES = [
+  { id:'akiya-yamate3', type:'akiya', title:'山手3丁目　古民家', category2:'古民家',
+    description:'街中便利な立地。カフェ・工房利用の相談も可能な空き家です。',
+    lat:34.339133, lng:134.8946591,
+    address:'洲本市山手三丁目197-1',
+    image:'https://sumo-navi.com/wp/wp-content/uploads/2026/06/602606B39%E5%8F%B7-1024x768.jpg',
+    linkUrl:'https://sumo-navi.com/wp/wp-content/uploads/2026/06/602606B39%E5%8F%B7.pdf',
+    status:'募集中', tags:['空き家','空き家バンク'] }
+];
+
 let spots = [];
 let mapArticles = [];
 let favorites = [];
@@ -588,6 +607,38 @@ document.getElementById('zone-500').addEventListener('change', function(e){
 document.getElementById('zone-1000').addEventListener('change', function(e){
   if(e.target.checked) zoneCircle1000.addTo(map); else map.removeLayer(zoneCircle1000);
 });
+
+/* ===== 空家等活用促進特別区域（城下町地区）=====
+   町丁目ポリゴン（tokku.geojson）。ホバーで町名・人口・世帯・面積を出す。 */
+let tokkuLayer = null, tokkuLoading = false;
+function tokkuTooltipHtml(p){
+  const ha = p.area ? (p.area/10000).toFixed(1)+'ha' : '';
+  return '<div class="tokku-tip"><b>'+ (p.name||'') +'</b>'
+    + '<span>人口 '+(p.jinko||0).toLocaleString()+'人 ・ '+(p.setai||0).toLocaleString()+'世帯'+(ha?' ・ '+ha:'')+'</span></div>';
+}
+function tokkuEnsure(){
+  if(tokkuLayer || tokkuLoading) return Promise.resolve(tokkuLayer);
+  tokkuLoading = true;
+  return fetch('./tokku.geojson').then(function(r){ return r.json(); }).then(function(gj){
+    tokkuLayer = L.geoJSON(gj, {
+      style:function(){ return { color:'#e9821c', weight:2, opacity:0.9, fillColor:'#f59e0b', fillOpacity:0.18, dashArray:null }; },
+      onEachFeature:function(f, layer){
+        layer.bindTooltip(tokkuTooltipHtml(f.properties||{}), { sticky:true, className:'tokku-tooltip', direction:'top' });
+        layer.on('mouseover', function(){ layer.setStyle({ fillOpacity:0.36, weight:3 }); });
+        layer.on('mouseout', function(){ tokkuLayer.resetStyle(layer); });
+      }
+    });
+    tokkuLoading = false;
+    return tokkuLayer;
+  }).catch(function(e){ tokkuLoading=false; console.warn('特区データ読込エラー', e); return null; });
+}
+function tokkuToggle(on){
+  tokkuEnsure().then(function(layer){
+    if(!layer) return;
+    if(on) layer.addTo(map); else map.removeLayer(layer);
+  });
+}
+document.getElementById('zone-tokku').addEventListener('change', function(e){ tokkuToggle(e.target.checked); });
 
 /* スマホ用：徒歩圏の切り替えピル（サイドバーのチェックボックスと同じ状態を共有） */
 document.querySelectorAll('#m-zone .mz').forEach(function(btn){
@@ -851,8 +902,17 @@ function handleSpotHash(){
 }
 window.addEventListener('hashchange', handleSpotHash);
 
+function mergeAkiyaHouses(){
+  (AKIYA_HOUSES||[]).forEach(function(h){
+    const dup = (spots||[]).some(function(s){
+      return s.id===h.id || (s.address && h.address && s.address.replace(/\s/g,'')===h.address.replace(/\s/g,''));
+    });
+    if(!dup) spots.push(h);
+  });
+}
 async function initSpots(){
   await Promise.all([loadSpots(), loadMapArticles()]);
+  mergeAkiyaHouses();
   renderSpotsUI();
   document.getElementById('loading-overlay').classList.add('hidden');
 }
